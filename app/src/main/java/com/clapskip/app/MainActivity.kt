@@ -107,6 +107,20 @@ class MainActivity : Activity() {
             setTextColor(dim); textSize = 14f
         }, lp())
 
+        // Tests the skip path alone (no clap needed)
+        root.addView(Button(this).apply {
+            this.text = "Δοκιμή: επόμενο κομμάτι"
+            textSize = 16f
+            isAllCaps = false
+            setTextColor(accent)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat(); setColor(card)
+            }
+            setOnClickListener { ClapService.sendNext(this@MainActivity) }
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(56)
+        ).apply { topMargin = gap })
+
         val spacer = View(this)
         root.addView(spacer, LinearLayout.LayoutParams(1, 0, 1f))
 

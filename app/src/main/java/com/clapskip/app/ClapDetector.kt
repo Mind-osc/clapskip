@@ -10,7 +10,7 @@ import kotlin.math.sqrt
  * A clap = sudden loud onset (well above the running noise floor), with lots of
  * high-frequency energy, that dies out quickly. Sustained sounds (music, speech)
  * don't die out fast, so they are rejected.
- * Double clap = two claps 120–700 ms apart.
+ * Double clap = two claps 100–900 ms apart.
  */
 class ClapDetector(
     private val sampleRate: Int,
@@ -56,22 +56,22 @@ class ClapDetector(
         // Confirm a pending candidate: the sound must have died down quickly.
         if (candidateTimeMs >= 0) {
             val age = clockMs - candidateTimeMs
-            if (rms < candidateRms * 0.45) {
+            if (rms < candidateRms * 0.5) {
                 candidateTimeMs = -1
                 registerClap()
-            } else if (age > 110) {
+            } else if (age > 180) {
                 candidateTimeMs = -1 // too long -> not a clap
             }
         }
 
         val s = sensitivity.coerceIn(1, 10)
-        val factor = 14.0 - s          // 13x (strict) .. 4x (sensitive) above floor
-        val minAbs = 4200.0 - s * 300  // 3900 .. 1200
-        val minPeak = 16000 - s * 1000 // 15000 .. 6000
+        val factor = 11.0 - s * 0.8    // ~10x (strict) .. 3x (sensitive) above floor
+        val minAbs = 2600.0 - s * 220  // 2380 .. 400
+        val minPeak = 11000 - s * 900  // 10100 .. 2000
 
         val isOnset = rms > max(minAbs, noiseFloor * factor) &&
             peak > minPeak &&
-            diffRms > rms * 0.35 &&       // broadband / sharp (claps are bright)
+            diffRms > rms * 0.2 &&       // broadband / sharp (claps are bright)
             clockMs - lastOnsetMs > 90
 
         if (isOnset && candidateTimeMs < 0) {
@@ -93,7 +93,7 @@ class ClapDetector(
         if (now - lastTriggerMs < 1200) return // cooldown after a skip
         onClap()
         val gap = now - lastClapMs
-        if (gap in 120..700) {
+        if (gap in 100..900) {
             lastTriggerMs = now
             lastClapMs = -10_000L
             onDoubleClap()

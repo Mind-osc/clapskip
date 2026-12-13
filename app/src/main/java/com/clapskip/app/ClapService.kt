@@ -37,6 +37,13 @@ class ClapService : Service() {
         @Volatile var skips = 0
         @Volatile var claps = 0
         var listener: (() -> Unit)? = null
+
+        fun sendNext(ctx: Context) {
+            val am = ctx.getSystemService(AudioManager::class.java)
+            val t = SystemClock.uptimeMillis()
+            am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, 0))
+            am.dispatchMediaKeyEvent(KeyEvent(t, t + 20, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_NEXT, 0))
+        }
     }
 
     private var thread: Thread? = null
@@ -95,18 +102,22 @@ class ClapService : Service() {
         val minBuf = AudioRecord.getMinBufferSize(
             rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
         )
-        val record = try {
-            AudioRecord(
-                MediaRecorder.AudioSource.MIC, rate,
-                AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minBuf, frame * 4)
-            )
-        } catch (e: SecurityException) {
-            stopSelf(); return
+        // Raw-ish sources first: normal MIC applies noise suppression that can eat claps.
+        val sources = intArrayOf(
+            MediaRecorder.AudioSource.UNPROCESSED,
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            MediaRecorder.AudioSource.MIC,
+        )
+        var found: AudioRecord? = null
+        for (src in sources) {
+            val r = try {
+                AudioRecord(src, rate, AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, frame * 4))
+            } catch (e: Exception) { null } ?: continue
+            if (r.state == AudioRecord.STATE_INITIALIZED) { found = r; break }
+            r.release()
         }
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            record.release(); stopSelf(); return
-        }
+        val record = found ?: run { stopSelf(); return }
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val det = ClapDetector(
@@ -137,10 +148,7 @@ class ClapService : Service() {
     }
 
     private fun skipTrack() {
-        val am = getSystemService(AudioManager::class.java)
-        val t = SystemClock.uptimeMillis()
-        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, 0))
-        am.dispatchMediaKeyEvent(KeyEvent(t, t, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_NEXT, 0))
+        sendNext(this)
         skips++
         buzz()
         notifyUi()
