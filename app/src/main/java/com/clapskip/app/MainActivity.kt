@@ -26,7 +26,7 @@ class MainActivity : Activity() {
     private val bg = Color.parseColor("#111318")
     private val card = Color.parseColor("#1C1F26")
     private val accent = Color.parseColor("#FFB547")
-    private val text = Color.parseColor("#F2F2F2")
+    private val fg = Color.parseColor("#F2F2F2")
     private val dim = Color.parseColor("#9AA0AA")
 
     private lateinit var status: TextView
@@ -52,7 +52,7 @@ class MainActivity : Activity() {
 
         root.addView(TextView(this).apply {
             this.text = "Clapskip"
-            setTextColor(text); textSize = 32f
+            setTextColor(fg); textSize = 32f
             typeface = Typeface.DEFAULT_BOLD
         })
         status = TextView(this).apply { setTextColor(dim); textSize = 16f }
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
             progressTintList = android.content.res.ColorStateList.valueOf(accent)
         }
         meterCard.addView(meter, lp())
-        counts = TextView(this).apply { setTextColor(text); textSize = 16f }
+        counts = TextView(this).apply { setTextColor(fg); textSize = 16f }
         meterCard.addView(counts, lp())
         root.addView(meterCard, lp())
 
@@ -94,7 +94,7 @@ class MainActivity : Activity() {
         setCard.addView(sens, lp())
         val vib = Switch(this).apply {
             this.text = "Δόνηση όταν αλλάζει κομμάτι"
-            setTextColor(text); textSize = 16f
+            setTextColor(fg); textSize = 16f
             isChecked = prefs.getBoolean("vibrate", true)
             setOnCheckedChangeListener { _, c -> prefs.edit().putBoolean("vibrate", c).apply() }
         }
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
     }
 
     private fun label(s: String) = TextView(this).apply {
-        this.text = s; setTextColor(text); textSize = 16f
+        this.text = s; setTextColor(fg); textSize = 16f
         layoutParams = lp()
     }
 
